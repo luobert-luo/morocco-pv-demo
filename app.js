@@ -2,7 +2,7 @@
 
 const app = document.getElementById('app');
 const STORAGE_KEY = 'morocco-pv.demo.v1';
-const languages = { fr: 'Français', ar: 'العربية', zh: '中文' };
+const languages = { fr: 'Français', ar: 'العربية', zh: '中文', en: 'English' };
 const screens = ['login', 'consent', 'interview', 'survey', 'bill', 'proposal', 'quote'];
 const consentLabels = { ai_and_us_transfer: 'ai', marketing_recontact: 'marketing' };
 const goalOptions = { save_money: 'a', backup: 'b', balanced: 'c' };
@@ -10,9 +10,14 @@ const billLabels = {
   supplier: 'supplier', contract_no: 'contract', meter_no: 'meter', period_start: 'start',
   period_end: 'end', energy_kwh: 'kwh', amount_mad: 'amount', supply_type: 'phase'
 };
-const sampleImages = Object.fromEntries(Object.entries(SAMPLE_SVG).map(
-  ([path, svg]) => [path, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)]
-));
+const sampleImages = Object.fromEntries(Object.entries(SAMPLE_SVG).map(([path, svg]) => [
+  path,
+  {
+    original: sampleImageUrl(svg),
+    en: sampleImageUrl(svg.replace(/<text x="90"[^>]*>示例<\/text><text x="190"[^>]*>Exemple<\/text><text x="290"[^>]*>مثال<\/text>/,
+      '<text x="190" y="35">Sample</text>').replace('示例账单 · Facture exemple', 'Sample electricity bill'))
+  }
+]));
 const quotationTotal = DEMO.quote.lines.reduce((total, row) => total + row.amount_mad, 0);
 
 function initialState() {
@@ -60,7 +65,13 @@ function t(key) {
   return local(LABELS[key]);
 }
 function c(key) {
-  return COPY[key][['zh', 'fr', 'ar'].indexOf(state.lang)];
+  return COPY[key][['zh', 'fr', 'ar', 'en'].indexOf(state.lang)];
+}
+function sampleImageUrl(svg) {
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+function sampleImage(path) {
+  return state.lang === 'en' ? sampleImages[path].en : sampleImages[path].original;
 }
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -272,14 +283,14 @@ function surveyPage() {
   const steps = DEMO.survey.steps;
   const step = steps[state.surveyIndex];
   const entry = state.photos[step.id];
-  const example = sampleImages[step.sample_image];
+  const example = sampleImage(step.sample_image);
   const canCapture = Boolean(state.consent.photos);
   const currentImage = entry?.kind === 'photo' ? entry.src : example;
   const missing = steps.some(item => item.required && !['photo','sample'].includes(state.photos[item.id]?.kind));
   return `${!canCapture ? notice(t('consent.warn.photos')) : ''}
     <p class="muted">${h(local(DEMO.survey.safety_note))} ${h(local(DEMO.survey.privacy_note))}</p>
     <div class="survey-list">${steps.map((item, index) => button(
-      `<img src="${sampleImages[item.sample_image]}" alt=""><span>${t('survey.' + item.id)}<br>
+      `<img src="${sampleImage(item.sample_image)}" alt=""><span>${t('survey.' + item.id)}<br>
       <span class="muted">${h(c(item.required ? 'required' : 'optional'))} · ${h(surveyStatus(state.photos[item.id]))}</span></span>`,
       'survey-select', {value: index, pressed: index === state.surveyIndex})).join('')}</div>
     <section class="card">
@@ -333,14 +344,14 @@ function billRow(field, values) {
 function billPage() {
   const values = billValues();
   const canUpload = Boolean(state.consent.bills);
-  return `${canUpload ? '' : notice(t('consent.warn.bills')) + input(h(c('monthly')) + ' ' + ltr('kWh'),
+  return `${canUpload ? '' : notice(t('consent.warn.bills')) + input(h(c('oralEnergy')) + ' ' + ltr('kWh'),
     'oral-energy', state.oralEnergy, {mode: 'decimal'})}
     <p>${h(c('sameBill'))} ${h(c('photoLocal'))}</p>
     <div class="actions ${canUpload ? '' : 'stack'}">${button(t('bill.use_sample'), 'sample-bill')}
       ${canUpload ? picker(t('bill.upload'), 'bill') : ''}</div>
     ${fileError ? `<p class="error" role="alert">${h(c('fileError'))}</p>` : ''}
     ${state.billPhoto ? `
-      ${preview(state.billPhoto.kind === 'sample' ? sampleImages[DEMO.bill.sample_image] : state.billPhoto.src, t('bill.title'))}
+      ${preview(state.billPhoto.kind === 'sample' ? sampleImage(DEMO.bill.sample_image) : state.billPhoto.src, t('bill.title'))}
       <section class="card"><h2>${t('bill.result')}</h2>
         ${notice(badge(t('badge.demo_data')) + '<p>' + t('badge.mock_ocr') + '</p>')}
         ${DEMO.bill.fields.map(field => billRow(field, values)).join('')}
