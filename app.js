@@ -2,7 +2,7 @@
 
 const app = document.getElementById('app');
 const STORAGE_KEY = 'morocco-pv.demo.v1';
-const languages = { fr: 'Français', ar: 'العربية', zh: '中文' };
+const languages = { fr: 'Français', ar: 'العربية', zh: '中文', en: 'English' };
 const screens = ['login', 'consent', 'interview', 'survey', 'bill', 'proposal', 'quote'];
 const consentLabels = { ai_and_us_transfer: 'ai', marketing_recontact: 'marketing' };
 const goalOptions = { save_money: 'a', backup: 'b', balanced: 'c' };
@@ -10,16 +10,15 @@ const billLabels = {
   supplier: 'supplier', contract_no: 'contract', meter_no: 'meter', period_start: 'start',
   period_end: 'end', energy_kwh: 'kwh', amount_mad: 'amount', supply_type: 'phase'
 };
-const sampleImages = Object.fromEntries(Object.entries(SAMPLE_SVG).map(
-  ([path, svg]) => [path, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)]
-));
+const sampleImages = new Map();
 const quotationTotal = DEMO.quote.lines.reduce((total, row) => total + row.amount_mad, 0);
 
 function initialState() {
   return {
     lang: 'zh', step: 0, question: 0, surveyIndex: 0, consent: {}, consentRecord: null,
     answers: {}, photos: {}, surveyNotes: {}, billPhoto: null, billEdits: {},
-    billConfirmed: false, option: DEMO.proposal.default_option
+    billConfirmed: false, surveyLocation: null, surveyMunicipality: '',
+    roofMeasurements: {headings: [], heading: null, tilt: null}, photoStamp: false, option: DEMO.proposal.default_option
   };
 }
 
@@ -60,7 +59,15 @@ function t(key) {
   return local(LABELS[key]);
 }
 function c(key) {
-  return COPY[key][['zh', 'fr', 'ar'].indexOf(state.lang)];
+  return COPY[key][['zh', 'fr', 'ar', 'en'].indexOf(state.lang)];
+}
+function sampleImageUrl(svg) {
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+function sampleImage(path) {
+  const key = path + ':' + state.lang;
+  if (!sampleImages.has(key)) sampleImages.set(key, sampleImageUrl(sampleSvg(path, state.lang)));
+  return sampleImages.get(key);
 }
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -106,8 +113,13 @@ function details(title, content) {
 function list(items) {
   return `<ul>${items.map(item => `<li>${item}</li>`).join('')}</ul>`;
 }
-function preview(src, alt) {
-  return `<img class="preview" src="${h(src)}" alt="${h(alt)}">`;
+function preview(src, alt, entry) {
+  const caption = state.photoStamp ? entry?.annotation?.filter(line => !line.startsWith('GPS') || state.consent.location) : [];
+  return `<div class="preview-wrap">
+    <img class="preview" src="${h(src)}" alt="${h(alt)}">
+    ${caption?.length ? `<div class="preview-stamp" dir="ltr">${caption.map(line =>
+      `<div>${h(line)}</div>`).join('')}</div>` : ''}
+  </div>`;
 }
 function input(label, model, value, options = {}) {
   const { mode, type = 'text', direction = 'ltr', name = '' } = options;
@@ -152,6 +164,7 @@ function render(top = false) {
     </main>
     <footer class="nav">${state.step ? button(t('common.back'), 'back') : ''}
       ${button(mainLabel, state.step === 6 ? 'restart' : 'next', {primary: true})}</footer>`;
+  refreshOrientation();
   if (top) {
     document.getElementById('main').focus({preventScroll: true});
     window.scrollTo(0, 0);
@@ -272,30 +285,28 @@ function surveyPage() {
   const steps = DEMO.survey.steps;
   const step = steps[state.surveyIndex];
   const entry = state.photos[step.id];
-  const example = sampleImages[step.sample_image];
+  const example = sampleImage(step.sample_image);
   const canCapture = Boolean(state.consent.photos);
   const currentImage = entry?.kind === 'photo' ? entry.src : example;
   const missing = steps.some(item => item.required && !['photo','sample'].includes(state.photos[item.id]?.kind));
   return `${!canCapture ? notice(t('consent.warn.photos')) : ''}
     <p class="muted">${h(local(DEMO.survey.safety_note))} ${h(local(DEMO.survey.privacy_note))}</p>
     <div class="survey-list">${steps.map((item, index) => button(
-      `<img src="${sampleImages[item.sample_image]}" alt=""><span>${t('survey.' + item.id)}<br>
+      `<img src="${sampleImage(item.sample_image)}" alt=""><span>${t('survey.' + item.id)}<br>
       <span class="muted">${h(c(item.required ? 'required' : 'optional'))} · ${h(surveyStatus(state.photos[item.id]))}</span></span>`,
       'survey-select', {value: index, pressed: index === state.surveyIndex})).join('')}</div>
     <section class="card">
       <h2>${t('survey.' + step.id)}</h2>
       <p>${h(c('shot' + (state.surveyIndex + 1)))}</p>
-      ${preview(currentImage, entry?.kind === 'photo' ? c('photographed') : c('how'))}
+      ${preview(currentImage, entry?.kind === 'photo' ? c('photographed') : c('how'), entry)}
       <p class="muted">${h(!entry || !['sample','photo'].includes(entry.kind) ? c('how') : surveyStatus(entry))}</p>
-      <div class="actions ${canCapture ? '' : 'stack'}">${canCapture ? picker(entry?.kind === 'photo' ? t('survey.retake') : t('survey.take'), step.id, true) : ''}
-      ${button(t('survey.use_sample'), 'sample-photo')}
-      ${entry && ['photo','sample'].includes(entry.kind) ? button(h(c('remove')), 'remove-photo') : ''}</div>
-      ${canCapture ? `<p class="muted">${h(c('photoLocal'))} ${h(c('fallback'))}</p>` :
-        input(h(c('manual')), 'survey-note', state.surveyNotes[step.id], {direction: 'auto'})}
+      ${photoControls(step.id, canCapture)}
+      ${!canCapture ? input(h(c('manual')), 'survey-note', state.surveyNotes[step.id], {direction: 'auto'}) : ''}
       ${exitChoices([...DEMO.survey.exit_options, 'ask_later'], 'survey-exit', entry?.kind)}
       ${entry && !['sample','photo'].includes(entry.kind) ? `<p><strong>${h(surveyStatus(entry))} · ${t('common.pending')}</strong></p>` : ''}
-      ${fileError ? `<p class="error" role="alert">${h(c('fileError'))}</p>` : ''}
     </section>
+    ${step.id === 's2' ? orientationPanels() : ''}
+    ${locationPanel()}
     ${missing ? notice(h(c('missingSurvey'))) : ''}`;
 }
 
@@ -333,20 +344,18 @@ function billRow(field, values) {
 function billPage() {
   const values = billValues();
   const canUpload = Boolean(state.consent.bills);
-  return `${canUpload ? '' : notice(t('consent.warn.bills')) + input(h(c('monthly')) + ' ' + ltr('kWh'),
+  return `${canUpload ? '' : notice(t('consent.warn.bills')) + input(h(c('oralEnergy')) + ' ' + ltr('kWh'),
     'oral-energy', state.oralEnergy, {mode: 'decimal'})}
     <p>${h(c('sameBill'))} ${h(c('photoLocal'))}</p>
-    <div class="actions ${canUpload ? '' : 'stack'}">${button(t('bill.use_sample'), 'sample-bill')}
-      ${canUpload ? picker(t('bill.upload'), 'bill') : ''}</div>
-    ${fileError ? `<p class="error" role="alert">${h(c('fileError'))}</p>` : ''}
+    ${photoControls('bill', canUpload)}
     ${state.billPhoto ? `
-      ${preview(state.billPhoto.kind === 'sample' ? sampleImages[DEMO.bill.sample_image] : state.billPhoto.src, t('bill.title'))}
+      ${preview(state.billPhoto.kind === 'sample' ? sampleImage(DEMO.bill.sample_image) : state.billPhoto.src, t('bill.title'), state.billPhoto)}
       <section class="card"><h2>${t('bill.result')}</h2>
         ${notice(badge(t('badge.demo_data')) + '<p>' + t('badge.mock_ocr') + '</p>')}
         ${DEMO.bill.fields.map(field => billRow(field, values)).join('')}
         <div class="actions stack">${button(t('bill.confirm'), 'confirm-bill', {primary: true})}
         ${button(t('bill.restore'), 'restore-bill')}</div>
-      </section>` : ''}`;
+      </section>` : preview(sampleImage(DEMO.bill.sample_image), t('bill.use_sample'))}`;
 }
 function refreshBillFields() {
   if (state.step !== 4 || !state.billPhoto) return;
@@ -437,6 +446,8 @@ function navigate(direction) {
   const now = performance.now();
   if (now - lastNav < 360) return;
   lastNav = now;
+  closeCamera();
+  fallbackPhotoTarget = '';
   fileVersion++;
   fileError = false;
   if (state.step === 0) {
@@ -459,6 +470,7 @@ function navigate(direction) {
         if (entry.kind === 'photo') delete state.photos[id];
       }
     }
+    if (!state.consent.location) clearPreciseLocation();
     if (!state.consent.bills && state.billPhoto?.kind === 'photo') {
       state.billPhoto = null;
       state.billConfirmed = false;
@@ -468,6 +480,13 @@ function navigate(direction) {
     state.question += direction;
   } else {
     state.step = Math.max(0, Math.min(6, state.step + direction));
+    if (state.step === 4) {
+      locationRequest++;
+      locationStatus = '';
+      manualLocationOpen = false;
+    } else if (state.step !== 3) {
+      resetSurveySensors();
+    }
   }
   sync(true);
 }
@@ -488,6 +507,15 @@ function surveyId() {
 }
 const actions = {
   lang: changeLanguage,
+  'open-camera': openCamera,
+  'get-location': recordLocation,
+  'manual-location': openManualLocation,
+  'save-location': recordManualLocation,
+  'skip-location': skipLocation,
+  'enable-orientation': enableOrientation,
+  'record-heading': recordHeading,
+  'record-tilt': recordTilt,
+  'clear-headings': clearHeadings,
   next: () => navigate(1),
   back: () => navigate(-1),
   question(value) {
@@ -518,12 +546,15 @@ const actions = {
     sync();
   },
   'survey-select'(value) {
+    fileVersion++;
+    fallbackPhotoTarget = '';
     state.surveyIndex = Number(value);
     fileError = false;
     sync();
     document.querySelector('.survey-list + section').scrollIntoView({block: 'start'});
   },
   'sample-photo'() {
+    fallbackPhotoTarget = '';
     fileVersion++;
     fileError = false;
     state.photos[surveyId()] = {kind: 'sample'};
@@ -540,9 +571,11 @@ const actions = {
     sync();
   },
   'sample-bill'() {
+    fallbackPhotoTarget = '';
     fileVersion++;
     fileError = false;
     state.billPhoto = {kind: 'sample'};
+    state.billConfirmed = false;
     sync();
   },
   'confirm-bill'() {
@@ -569,6 +602,8 @@ const actions = {
     fileVersion++;
     fileError = false;
     loginError = false;
+    fallbackPhotoTarget = '';
+    resetSurveySensors();
     state = initialState();
     try {
       localStorage.removeItem(STORAGE_KEY);
@@ -579,56 +614,6 @@ const actions = {
     render(true);
   }
 };
-
-async function compressedPhoto(file) {
-  if (file.size > 20 * 1024 * 1024) throw new Error('Image too large');
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const canvas = document.createElement('canvas');
-    const scale = Math.min(1, 960 / Math.max(image.naturalWidth, image.naturalHeight));
-    const context = canvas.getContext('2d', {alpha: false});
-    for (const factor of [1, 0.65, 0.42]) {
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale * factor));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale * factor));
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const result = canvas.toDataURL('image/jpeg', 0.72);
-      if (result.startsWith('data:image/jpeg;') && result.length <= 300_000) return result;
-    }
-    throw new Error('Compressed image too large');
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-async function handleFile(target) {
-  const file = target.files?.[0];
-  if (!file) return;
-  const version = ++fileVersion;
-  const key = target.dataset.file;
-  const prior = key === 'bill' ? state.billPhoto : state.photos[key];
-  try {
-    const src = await compressedPhoto(file);
-    if (version !== fileVersion) return;
-    const entry = {kind: 'photo', src};
-    if (key === 'bill') state.billPhoto = entry;
-    else state.photos[key] = entry;
-    if (!save()) {
-      if (key === 'bill') state.billPhoto = prior;
-      else if (prior) state.photos[key] = prior;
-      else delete state.photos[key];
-      throw new Error('Image storage full');
-    }
-    fileError = false;
-  } catch {
-    if (version !== fileVersion) return;
-    fileError = true;
-  }
-  render();
-  refreshBillFields();
-}
 
 app.addEventListener('click', event => {
   const control = event.target.closest('button[data-action]');
@@ -643,6 +628,7 @@ app.addEventListener('change', event => {
   if (target.id === 'language') changeLanguage(target.value);
   if (target.dataset.consent) {
     state.consent[target.dataset.consent] = target.checked;
+    if (target.dataset.consent === 'location' && !target.checked) clearPreciseLocation();
     state.consentRecord = null;
     save();
     const stamp = document.getElementById('consent-stamp');
@@ -650,6 +636,13 @@ app.addEventListener('change', event => {
   }
   if (target.dataset.answerPart) answerPart(target.dataset.answerPart, target.value);
   if (target.dataset.file) handleFile(target);
+  if (target.hasAttribute('data-photo-stamp')) {
+    const top = target.closest('.photo-controls').getBoundingClientRect().top;
+    state.photoStamp = target.checked;
+    sync();
+    document.querySelector('[data-photo-stamp]').focus({preventScroll: true});
+    window.scrollBy(0, document.querySelector('.photo-controls').getBoundingClientRect().top - top);
+  }
 });
 app.addEventListener('input', event => {
   const target = event.target;
@@ -664,6 +657,12 @@ app.addEventListener('input', event => {
   if (model === 'answer') answerPart(name, target.value);
   if (model === 'survey-note') {
     state.surveyNotes[surveyId()] = target.value;
+    save();
+  }
+  if (model === 'sensor-value') editRoofMeasurement(target);
+  if (model === 'municipality') {
+    state.surveyMunicipality = target.value;
+    if (target.value.trim() && state.surveyLocation?.skipped) state.surveyLocation = null;
     save();
   }
   if (model === 'oral-energy') {

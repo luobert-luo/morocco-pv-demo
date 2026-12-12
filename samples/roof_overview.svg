@@ -1,1 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 210"><rect width="380" height="210" rx="14" fill="#e6eee6"/><rect x="14" y="13" width="352" height="31" rx="9" fill="#274f41"/><g fill="#fff" font-family="system-ui,sans-serif" font-size="16" text-anchor="middle"><text x="90" y="35">示例</text><text x="190" y="35">Exemple</text><text x="290" y="35" direction="rtl">مثال</text></g><circle cx="300" cy="60" r="19" fill="#ffbc58"/><path d="M55 157 164 90h169l-93 67z" fill="#f2ca8b" stroke="#273f3a" stroke-width="3"/><path d="M55 157h185l93-67v30l-93 61H55z" fill="#dfab6d" stroke="#273f3a" stroke-width="3"/><path d="M85 145h140l54-37H147z" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="7 6"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 400 302" xml:lang="zh" role="img" aria-labelledby="drawing-title">
+  <title id="drawing-title">平屋顶住宅 · 示例</title>
+  <defs>
+    <pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M12 0H0v12" fill="none" stroke="#dbe4df" stroke-width=".7"/>
+    </pattern>
+    <pattern id="wall" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <path d="M0 0v5" stroke="#8ca199" stroke-width="1"/>
+    </pattern>
+    <marker id="dim" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M8 0L0 4l8 4" fill="none" stroke="#3c626f"/>
+    </marker>
+  </defs>
+  <g font-family="system-ui, sans-serif" stroke-linejoin="round">
+    <rect width="400" height="302" fill="#fbfaf3"/>
+    <path d="M0 0h400v38H0Z" fill="#173b47"/>
+    <text x="15" y="25" font-size="18" fill="#fff" text-anchor="start" font-weight="700">平屋顶住宅</text>
+    <rect x="310" y="9" width="78" height="21" rx="3" fill="#fbdba0"/>
+    <text x="349" y="24" font-size="12" fill="#183844" text-anchor="middle" font-weight="700">示例</text>
+    <rect x="12" y="44" width="376" height="246" rx="4" fill="url(#grid)" stroke="#b3c5bc"/>
+    <text x="21" y="61" font-size="10" fill="#365665" text-anchor="start" font-weight="700">等轴示意</text>
+    <text x="380" y="61" font-size="10" fill="#365665" text-anchor="end" direction="ltr" unicode-bidi="embed" font-family="monospace">A-01</text>
+
+        <path d="M94 158l140 63 102-50-139-64Z" fill="#cbd9ce" opacity=".75"/>
+        <g stroke="#45616a" stroke-width="1.3">
+          <path d="M84 112l143 64v46L84 158Z" fill="#e4c69e"/>
+          <path d="M227 176l103-50v46l-103 50Z" fill="#c99d76"/>
+          <path d="M84 112l103-50 143 64-103 50Z" fill="#f5e3bf"/>
+          <path d="M95 113l91-43 132 57-91 44Z" fill="#e9d4ad"/>
+          <path d="M84 112v-8l143 64 103-50v8l-103 50Z" fill="#dbc29f"/>
+          <path d="M84 104l103-50 143 64-9 4-134-60-94 46Z" fill="#f5e8cc"/>
+          <path d="M187 54v8l134 60" fill="none"/>
+          <path d="M120 116l61-30 123 53m-148-9 58-29m-37 42 58-29m-31 43 55-27" fill="none" stroke="#bda98c" stroke-width=".65"/>
+          <path d="M160 86l41-20 41 18-42 20Z" fill="#f7ebcf"/>
+          <path d="M160 86l40 18v25l-40-18Z" fill="#e6c59e"/>
+          <path d="M200 104l42-20v24l-42 21Z" fill="#cda47b"/>
+          <path d="M211 104l15-7v20l-15 7Z" fill="#3b5559"/>
+          <path d="M201 130l30-14 9 4-31 15Z" fill="#e8d7bf"/>
+          <path d="M265 112c0-9 29-9 29 0v19c0 9-29 9-29 0Z" fill="#3f756d"/>
+          <ellipse cx="279.5" cy="112" rx="14.5" ry="6" fill="#78a99a"/>
+          <path d="M269 117q10 6 21 0m-21 10q10 6 21 0m-11-17v-4" fill="none" stroke="#bed6c7"/>
+          <path d="M109 138l19 8v15l-19-8Zm46 21 18 8v15l-18-8Zm91 20 16-8v15l-16 8Zm38-19 17-8v16l-17 8Z" fill="#617878"/>
+          <path d="M118 143v15m46 6v15m90-3v15m38-33v15" fill="none" stroke="#e9dbc9"/>
+          <path d="M191 173l18 8v27l-18-8Z" fill="#876854"/>
+        </g>
+        <path d="M351 84l-6 21 6-4 6 4Z" fill="#183844"/>
+    <path d="M351 86v15l5 3Z" fill="#78a398"/><text x="351" y="80" font-size="11" fill="#183844" text-anchor="middle" font-weight="700">北</text>
+        <path d="M84 159L76 172" stroke="#557581" stroke-width=".8"/><path d="M227 222L219 235" stroke="#557581" stroke-width=".8"/>
+        <path d="M79 168L222 231" stroke="#3c626f" stroke-width=".85"
+      marker-start="url(#dim)" marker-end="url(#dim)"/><rect x="127.5" y="189.5" width="43" height="12" rx="2" fill="#fffdf2"/><text x="149" y="199" font-size="10" fill="#183844" text-anchor="middle" font-weight="700" direction="ltr" unicode-bidi="embed" font-family="monospace">12.0 m</text>
+        <path d="M225 222L231 234" stroke="#557581" stroke-width=".8"/><path d="M330 172L336 185" stroke="#557581" stroke-width=".8"/>
+        <path d="M229 230L334 180" stroke="#3c626f" stroke-width=".85"
+      marker-start="url(#dim)" marker-end="url(#dim)"/><rect x="265.75" y="198.5" width="36.5" height="12" rx="2" fill="#fffdf2"/><text x="284" y="208" font-size="10" fill="#183844" text-anchor="middle" font-weight="700" direction="ltr" unicode-bidi="embed" font-family="monospace">8.0 m</text>
+        <path d="M99 87L105 113" stroke="#557581" stroke-width=".8"/><circle cx="99" cy="87" r="8.5" fill="#173b47" stroke="#fcfbf5"/><text x="99" y="90.3" font-size="10" fill="#fff" text-anchor="middle" font-weight="700" direction="ltr" unicode-bidi="embed" font-family="monospace">1</text>
+        <path d="M238 128L223 111" stroke="#557581" stroke-width=".8"/><circle cx="238" cy="128" r="8.5" fill="#173b47" stroke="#fcfbf5"/><text x="238" y="131.3" font-size="10" fill="#fff" text-anchor="middle" font-weight="700" direction="ltr" unicode-bidi="embed" font-family="monospace">2</text>
+        <path d="M305 98L281 109" stroke="#557581" stroke-width=".8"/><circle cx="305" cy="98" r="8.5" fill="#173b47" stroke="#fcfbf5"/><text x="305" y="101.3" font-size="10" fill="#fff" text-anchor="middle" font-weight="700" direction="ltr" unicode-bidi="embed" font-family="monospace">3</text>
+    <rect x="16" y="245" width="180" height="20" rx="3" fill="#e9efea"/><circle cx="28" cy="255" r="8.5" fill="#173b47" stroke="#fcfbf5"/><text x="28" y="258.3" font-size="10" fill="#fff" text-anchor="middle" font-weight="700" direction="ltr" unicode-bidi="embed" font-family="monospace">1</text><text x="106" y="259" font-size="12" fill="#183844" text-anchor="middle" font-weight="700">女儿墙</text><rect x="204" y="245" width="180" height="20" rx="3" fill="#e9efea"/><circle cx="216" cy="255" r="8.5" fill="#173b47" stroke="#fcfbf5"/><text x="216" y="258.3" font-size="10" fill="#fff" text-anchor="middle" font-weight="700" direction="ltr" unicode-bidi="embed" font-family="monospace">2</text><text x="294" y="259" font-size="12" fill="#183844" text-anchor="middle" font-weight="700">楼梯间入口</text><rect x="16" y="269" width="180" height="20" rx="3" fill="#e9efea"/><circle cx="28" cy="279" r="8.5" fill="#173b47" stroke="#fcfbf5"/><text x="28" y="282.3" font-size="10" fill="#fff" text-anchor="middle" font-weight="700" direction="ltr" unicode-bidi="embed" font-family="monospace">3</text><text x="106" y="283" font-size="12" fill="#183844" text-anchor="middle" font-weight="700">屋面水箱</text>
+
+  </g></svg>
